@@ -37,7 +37,7 @@ export default function App() {
               colorTextLightSolid: isDark ? '#141416' : '#FFFFFF',
               borderRadius: 6,
               fontFamily: FONT_STACK,
-              fontSize: 15,
+              fontSize: 17,
               colorBgLayout: isDark ? '#141416' : '#F5F5F6',
               colorBgContainer: isDark ? '#1B1B1E' : '#FFFFFF',
               colorBorder: isDark ? '#34343A' : '#DBDBE0',
@@ -53,7 +53,7 @@ export default function App() {
               Menu: {
                 itemBorderRadius: 6,
                 itemHeight: 44,
-                fontSize: 15,
+                fontSize: 17,
                 itemSelectedBg: isDark ? 'rgba(160,186,212,0.13)' : 'rgba(91,117,148,0.10)',
                 itemSelectedColor: brand,
                 itemHoverBg: isDark ? 'rgba(236,236,239,0.05)' : 'rgba(27,27,32,0.04)',

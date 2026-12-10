@@ -1,13 +1,7 @@
 import React, { useContext, useState } from 'react'
-import {
-  Typography, Card, Upload, Button, Input, Space, Alert, message, Divider, Steps, Progress,
-} from 'antd'
-import {
-  InboxOutlined, CloudUploadOutlined, DatabaseOutlined, CheckCircleOutlined,
-  LoadingOutlined, SafetyCertificateOutlined, FileTextOutlined,
-} from '@ant-design/icons'
+import { Typography, Card, Upload, Button, Space, Alert, message } from 'antd'
+import { InboxOutlined, DatabaseOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import { LangContext, ThemeContext } from '../context'
-import { t } from '../i18n'
 
 const { Title, Paragraph, Text } = Typography
 const { Dragger } = Upload
@@ -16,126 +10,99 @@ export default function UploadDatasetPanel() {
   const { lang } = useContext(LangContext)
   const { isDark } = useContext(ThemeContext)
 
-  const [datasetName, setDatasetName] = useState('')
   const [uploading, setUploading] = useState(false)
-  const [uploadProgress, setUploadProgress] = useState(0)
-  const [uploadDone, setUploadDone] = useState(false)
+  const [done, setDone] = useState(null)
 
   const cardBg = isDark ? '#1d1d1f' : '#ffffff'
   const cardBorder = isDark ? '#3a3a3c' : '#e8e8e8'
-  const cc = isDark ? 'float-card-dark' : 'float-card'
 
-  const handleUpload = () => {
+  const customRequest = async ({ file, onSuccess, onError }) => {
     setUploading(true)
-    setUploadProgress(0)
-    
-    const interval = setInterval(() => {
-      setUploadProgress(prev => {
-        if (prev >= 100) {
-          clearInterval(interval)
-          setUploading(false)
-          setUploadDone(true)
-          message.success(t(lang, 'uploadSuccess'))
-          return 100
-        }
-        return prev + 10
-      })
-    }, 200)
+    setDone(null)
+    const formData = new FormData()
+    formData.append('file', file)
+    try {
+      const res = await fetch('/api/upload_dataset', { method: 'POST', body: formData })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'upload failed')
+      setDone(data)
+      message.success(lang === 'zh' ? '上传成功' : 'Upload successful')
+      onSuccess(data)
+    } catch (e) {
+      message.error(e.message || 'upload failed')
+      onError(e)
+    } finally {
+      setUploading(false)
+    }
   }
 
   return (
     <div style={{ maxWidth: 800 }}>
       <Space align="center" size={12} style={{ marginBottom: 24 }}>
         <DatabaseOutlined style={{ fontSize: 28, color: '#10b981' }} />
-        <Title level={3} style={{ margin: 0 }}>{t(lang, 'uploadDatasetTitle')}</Title>
+        <Title level={3} style={{ margin: 0 }}>
+          {lang === 'zh' ? '上传评测数据' : 'Upload Evaluation Data'}
+        </Title>
       </Space>
       <Paragraph type="secondary" style={{ marginBottom: 24 }}>
-        {t(lang, 'uploadDatasetDesc')}
+        {lang === 'zh'
+          ? '上传成员推断评测所需的分数文件（模型输出概率 + 成员/非成员标签），上传后即可在检测控制台运行评测。'
+          : 'Upload the score file (model output probabilities + member/non-member labels) for evaluation. After upload, run it in the detection console.'}
       </Paragraph>
 
-      <Card className={cc} style={{ background: cardBg, borderColor: cardBorder, marginBottom: 16 }}>
-        <Steps
-          current={uploadDone ? 2 : uploading ? 1 : 0}
-          items={[
-            { title: lang === 'zh' ? '配置数据集' : 'Configure', icon: <FileTextOutlined /> },
-            { title: lang === 'zh' ? '上传文件' : 'Upload', icon: uploading ? <LoadingOutlined /> : <CloudUploadOutlined /> },
-            { title: lang === 'zh' ? '准备就绪' : 'Ready', icon: <CheckCircleOutlined /> },
-          ]}
-          style={{ marginBottom: 24 }}
-        />
-
-        <div style={{ marginBottom: 16 }}>
-          <Text strong>{lang === 'zh' ? '数据集名称' : 'Dataset Name'}</Text>
-          <Input
-            placeholder="e.g. my_private_dataset"
-            value={datasetName}
-            onChange={(e) => setDatasetName(e.target.value)}
-            style={{ marginTop: 8 }}
-            prefix={<DatabaseOutlined style={{ color: '#10b981' }} />}
-          />
-        </div>
-
-        <div style={{ marginBottom: 16 }}>
-          <Text strong>{lang === 'zh' ? '支持的数据格式' : 'Supported Formats'}</Text>
-          <Paragraph type="secondary" style={{ marginTop: 4, fontSize: 13 }}>
-            {lang === 'zh'
-              ? '• JSONL 格式：每行一个 JSON 对象，包含 "text" 字段\n• CSV 格式：包含文本列\n• Parquet 格式：HuggingFace Datasets 格式'
-              : '• JSONL: One JSON per line with "text" field\n• CSV: Contains text column\n• Parquet: HuggingFace Datasets format'}
-          </Paragraph>
-        </div>
-
-        <Divider />
-
+      <Card style={{ background: cardBg, borderColor: cardBorder, marginBottom: 16 }}>
         <Dragger
-          name="dataset"
-          multiple
-          action=""
-          beforeUpload={() => false}
+          name="file"
+          multiple={false}
+          showUploadList={false}
+          customRequest={customRequest}
+          disabled={uploading}
           style={{ marginBottom: 16 }}
-          disabled={uploading || uploadDone}
         >
           <p className="ant-upload-drag-icon">
             <InboxOutlined style={{ color: '#10b981', fontSize: 48 }} />
           </p>
           <p className="ant-upload-text">
-            {lang === 'zh' ? '点击或拖拽数据文件到此区域上传' : 'Click or drag data files to upload'}
+            {lang === 'zh' ? '点击或拖拽文件到此上传' : 'Click or drag file to upload'}
           </p>
-          <p className="ant-upload-hint">
-            {lang === 'zh' ? '支持批量上传多个文件' : 'Supports batch upload of multiple files'}
+          <p className="ant-upload-hint" style={{ fontSize: 15 }}>
+            {lang === 'zh'
+              ? '支持 .jsonl / .json / .npz / .npy（每行：概率 probs + 标签 label）'
+              : 'Supports .jsonl / .json / .npz / .npy (per line: probs + label)'}
           </p>
         </Dragger>
 
-        {uploading && (
-          <Progress percent={uploadProgress} status="active" style={{ marginBottom: 16 }} />
-        )}
+        <Text type="secondary" style={{ fontSize: 15, display: 'block' }}>
+          {lang === 'zh'
+            ? '文件格式示例：{"pred": {"probs": [0.80, 0.07, 0.06]}, "label": 1}'
+            : 'Example: {"pred": {"probs": [0.80, 0.07, 0.06]}, "label": 1}'}
+        </Text>
 
-        <Button
-          type="primary"
-          icon={uploadDone ? <CheckCircleOutlined /> : <CloudUploadOutlined />}
-          onClick={handleUpload}
-          loading={uploading}
-          disabled={uploadDone}
-          block
-          size="large"
-          style={{ background: uploadDone ? '#10b981' : undefined }}
-        >
-          {uploadDone 
-            ? (lang === 'zh' ? '上传完成' : 'Upload Complete')
-            : t(lang, 'uploadDataset')
-          }
-        </Button>
+        {done && (
+          <Alert
+            style={{ marginTop: 16, fontSize: 15 }}
+            type="success"
+            showIcon
+            icon={<CheckCircleOutlined />}
+            message={lang === 'zh' ? '上传成功' : 'Uploaded'}
+            description={
+              lang === 'zh'
+                ? `已保存为「${done.name}」，现在可以去「检测控制台」选择它并运行评测。`
+                : `Saved as "${done.name}". Go to the detection console and select it to run.`
+            }
+          />
+        )}
       </Card>
 
       <Alert
-        message={lang === 'zh' ? '数据隐私保障' : 'Data Privacy Guarantee'}
+        type="info"
+        showIcon
+        message={lang === 'zh' ? '说明' : 'Note'}
         description={
           lang === 'zh'
-            ? '您的数据集将被加密存储，仅用于成员推断检测。检测完成后数据将被安全处理，我们绝不会将您的数据用于任何模型训练或其他用途。'
-            : 'Your dataset will be encrypted and stored securely, used only for membership inference detection. Data will be securely handled after evaluation. We will never use your data for model training or any other purpose.'
+            ? '上传的文件会统一转成平台格式并保存，数据只用于学术评测。'
+            : 'The file is converted to the platform format and saved, used only for academic evaluation.'
         }
-        type="success"
-        showIcon
-        icon={<SafetyCertificateOutlined />}
       />
     </div>
   )

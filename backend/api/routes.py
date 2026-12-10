@@ -1,5 +1,10 @@
+import io
+import json
 import math
+import os
 import traceback
+
+import numpy as np
 from flask import Blueprint, current_app, jsonify, request
 from attacks.registry import get_attack, list_attacks
 from core.run_log_store import RunLogStore
@@ -145,3 +150,68 @@ def get_run_log(run_id):
     if not record:
         return jsonify({"error": "Experiment log not found"}), 404
     return jsonify(_json_safe(record))
+
+
+@api_bp.route("/upload_dataset", methods=["POST"])
+def upload_dataset():
+    """接收评测数据文件（jsonl/json/npz/npy），统一转成 JSONL 存到 results/eeg_mia/。
+
+    支持格式：
+      - jsonl/txt：每行 {"pred": {"probs": [...]}, "label": 0/1}
+      - json：JSON 数组，元素同上
+      - npz：含 "softmax" 和 "membership" 两个数组
+      - npy：二维数组，最后一列是 label(0/1)，其余列是 probs
+    """
+    if "file" not in request.files:
+        return jsonify({"error": "file is required"}), 400
+    file = request.files["file"]
+    if not file.filename:
+        return jsonify({"error": "empty filename"}), 400
+
+    results_dir = current_app.config.get("RESULTS_DIR", "results")
+    out_dir = os.path.join(results_dir, "eeg_mia")
+    os.makedirs(out_dir, exist_ok=True)
+
+    base = os.path.splitext(os.path.basename(file.filename))[0]
+    ext = os.path.splitext(file.filename)[1].lower()
+    raw = file.read()
+    target = os.path.join(out_dir, base + ".jsonl")
+
+    try:
+        if ext in (".jsonl", ".txt"):
+            text = raw.decode("utf-8").strip()
+            if not text:
+                raise ValueError("empty file")
+            with open(target, "w", encoding="utf-8") as f:
+                f.write(text + "\n")
+        elif ext == ".json":
+            data = json.loads(raw.decode("utf-8"))
+            with open(target, "w", encoding="utf-8") as f:
+                for row in data:
+                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        elif ext == ".npz":
+            d = np.load(io.BytesIO(raw))
+            softmax = d["softmax"]
+            membership = d["membership"]
+            with open(target, "w", encoding="utf-8") as f:
+                for p, m in zip(softmax, membership):
+                    f.write(json.dumps(
+                        {"pred": {"probs": [round(float(v), 4) for v in p]}, "label": int(m)},
+                        ensure_ascii=False,
+                    ) + "\n")
+        elif ext == ".npy":
+            arr = np.load(io.BytesIO(raw))
+            probs = arr[:, :-1]
+            labels = arr[:, -1]
+            with open(target, "w", encoding="utf-8") as f:
+                for p, m in zip(probs, labels):
+                    f.write(json.dumps(
+                        {"pred": {"probs": [round(float(v), 4) for v in p]}, "label": int(m)},
+                        ensure_ascii=False,
+                    ) + "\n")
+        else:
+            return jsonify({"error": f"unsupported format: {ext}"}), 400
+    except Exception as e:
+        return jsonify({"error": f"failed to parse file: {e}"}), 400
+
+    return jsonify({"ok": True, "saved_as": os.path.basename(target), "name": base})

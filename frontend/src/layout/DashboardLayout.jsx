@@ -4,7 +4,7 @@ import {
 } from 'antd'
 import {
   HomeOutlined, DashboardOutlined, ExperimentOutlined, CloudUploadOutlined,
-  RocketOutlined, DatabaseOutlined, ApiOutlined,
+  DatabaseOutlined,
   SunOutlined, MoonOutlined, TranslationOutlined, QuestionCircleOutlined,
   UserOutlined, LockOutlined, UnlockOutlined,
   FileTextOutlined, PictureOutlined, SettingOutlined,
@@ -16,9 +16,7 @@ import { t, tAttack } from '../i18n'
 import { fetchAttacks } from '../api'
 
 import AttackPanel from '../panels/AttackPanel'
-import UploadModelPanel from '../panels/UploadModelPanel'
 import UploadDatasetPanel from '../panels/UploadDatasetPanel'
-import LaunchAttackPanel from '../panels/LaunchAttackPanel'
 import UserPanel from '../panels/UserPanel'
 import ProjectOverviewPanel from '../panels/ProjectOverviewPanel'
 import RunLogPanel from '../panels/RunLogPanel'
@@ -37,6 +35,7 @@ const SIDER_WIDTH_STORAGE_KEY = 'mia-platform-sider-width'
 const CATEGORY_GROUPS = {
   llm: { icon: <FileTextOutlined />, labelKey: 'llmMethods' },
   vlm: { icon: <PictureOutlined />, labelKey: 'vlmAttacks' },
+  bci: { icon: <ExperimentOutlined />, labelKey: 'bciMethods' },
 }
 const ACCESS_GROUPS = [
   { access: 'blackbox', icon: <LockOutlined />, labelKey: 'blackbox' },
@@ -144,11 +143,9 @@ export default function DashboardLayout() {
     {
       key: 'upload',
       icon: <CloudUploadOutlined />,
-      label: t(lang, 'uploadSection'),
+      label: lang === 'zh' ? '上传数据' : 'Upload Data',
       children: [
-        { key: 'panel:upload_model', icon: <ApiOutlined />, label: t(lang, 'uploadModel') },
-        { key: 'panel:upload_dataset', icon: <DatabaseOutlined />, label: t(lang, 'uploadDataset') },
-        { key: 'panel:launch_attack', icon: <RocketOutlined />, label: t(lang, 'launchDetection') },
+        { key: 'panel:upload_dataset', icon: <DatabaseOutlined />, label: lang === 'zh' ? '上传评测数据' : 'Upload Evaluation Data' },
       ],
     },
   ]
@@ -195,9 +192,7 @@ export default function DashboardLayout() {
         return <ProjectOverviewPanel lang={lang}
           onEnterConsole={openConsole} onNavigate={navigate} />
       case 'panel:run_logs': return <RunLogPanel onOpenRun={openLoggedRun} />
-      case 'panel:upload_model': return <UploadModelPanel />
       case 'panel:upload_dataset': return <UploadDatasetPanel />
-      case 'panel:launch_attack': return <LaunchAttackPanel />
       case 'panel:user': return <UserPanel />
       default: return <AttackPanel attackId="llm_scaling_collection" configCache={attackConfigCache} />
     }
