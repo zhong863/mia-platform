@@ -1,70 +1,116 @@
-[English](README_EN.md) | 简体中文
-# MIA Attack Demo Platform
+# MIA Platform · 成员推断攻击评测平台
 
-成员推断攻击 (Membership Inference Attack) 演示平台。
+一个用于评估模型**训练数据隐私泄露**的评测平台。给定"模型输出概率 + 成员/非成员标签"，平台内置的成员推断攻击（Membership Inference Attack）会自动评测，输出 **AUC / F1 / ROC** 等指标，衡量模型"记住了多少训练数据"。
 
-## 快速开始
+---
 
-### 1. 安装环境
+## 平台做什么
+
+- 内置 9 种成员推断攻击方法（覆盖 LLM / VLM / 脑电 BCI）；
+- 吃的是**分数文件**（模型输出概率 + 成员标签），**跟领域无关**——脑电、图像、文本分类器都能用；
+- 输出标准指标 + 可视化图表，回答一个问题：**"这个模型会不会泄露它训练时见过的数据"**。
+
+> 平台**不跑你的模型**（不同领域模型跑法不同，无法通用）。你只需要用你的模型把样本跑一遍、导出概率，剩下的评测平台全包。
+
+---
+
+## 快速开始（3 步）
+
+### 第 1 步：准备分数文件
+
+用你训练好的模型对样本做一次前向推理，导出每条的 softmax 概率 + 成员标签。
+
+**格式一：JSONL（推荐，每行一条样本）**
+
+```json
+{"pred": {"probs": [0.80, 0.07, 0.06]}, "label": 1}
+{"pred": {"probs": [0.37, 0.23, 0.19]}, "label": 0}
+```
+
+- `probs`：模型输出的完整 softmax 概率分布（几分类就几个数，和为 1）；
+- `label`：**1 = 这条样本在训练集（成员），0 = 不在（非成员）**。
+
+**格式二：NPZ**（含 `softmax` 和 `membership` 两个数组，形状 `(N, C)` 和 `(N,)`）。
+
+**格式三：NPY**（二维数组 `(N, C+1)`，前 C 列是 probs，最后一列是 label）。
+
+导出参考代码（PyTorch）：
+
+```python
+import json, torch
+import torch.nn.functional as F
+
+model.eval()
+with open("eeg_data.jsonl", "w", encoding="utf-8") as f:
+    for x, label in dataloader:          # label: 1=训练过 / 0=没训练过
+        with torch.no_grad():
+            probs = F.softmax(model(x), dim=-1)
+        for p, l in zip(probs, label):
+            f.write(json.dumps(
+                {"pred": {"probs": [round(float(v), 4) for v in p]}, "label": int(l)},
+                ensure_ascii=False,
+            ) + "\n")
+```
+
+### 第 2 步：上传
+
+打开网页 → **上传数据** → 拖入分数文件（支持 `.jsonl / .json / .npz / .npy`）。文件会被统一转成平台格式并保存。
+
+### 第 3 步：跑评测 + 看结果
+
+打开 **检测控制台** → 左侧选攻击方法（如「脑电/BCI 成员推断攻击」）→ 选刚上传的数据 → 点 **运行** → 查看 **AUC / ROC / 分数分布**。
+
+### 结果怎么读
+
+- **AUC ≈ 0.5**：模型几乎不泄露训练数据（跟随机一样）；
+- **AUC 越高**：越能区分"训练过/没训练过"，泄露越严重。
+
+---
+
+## 内置攻击方法
+
+| 攻击 | 类别 | 说明 |
+|---|---|---|
+| 扩展规模成员推断 — 集合/文档/白盒 | LLM | Scaling Up 系列（黑盒/白盒） |
+| 基于滑动窗口成员推断 | LLM | 局部 token 成员信号 |
+| 基于子集聚合成员推断 | LLM | 扩散语言模型 |
+| 结构化数据成员推断 | LLM | 表格数据 |
+| 非成员参考推断 | VLM | 相似度方差 + Z 检验 |
+| ResNet-18 LiRA 白盒 | VLM | 白盒梯度/损失 |
+| 脑电/BCI 成员推断 | BCI | 置信度/边际/熵多信号融合 |
+
+---
+
+## 本地运行
+
+### 环境
 
 ```bash
 conda create -n mia_platform python=3.9
 conda activate mia_platform
+pip install -r requirements.txt
 ```
 
-### 2. 启动后端（端口 5000）
+### 启动
 
-```bash
-cd backend && pip install -r requirements.txt && python app.py
+- **开发**：前端 `npx vite`（5173）+ 后端 `python app.py`（5000），Vite proxy 转发 API；
+- **部署**：`npm run build` → 产物复制到 `backend/static/` → 只启动 Flask，单端口。
+
+---
+
+## 目录结构
+
+```
+backend/
+  attacks/          # 攻击方法（每个攻击一个模块，插件式注册）
+  api/              # Flask API 路由
+  results/          # 评测数据（分数文件放这里；上传页会写入 results/eeg_mia/）
+frontend/
+  src/panels/       # 前端页面（检测控制台 / 上传数据 / 实验日志）
 ```
 
-后端通过以下环境变量配置：
-
-| 变量 | 默认值 | 说明 |
-| --- | --- | --- |
-| `MIA_DEBUG` | `false` | 设为 `true` 时开启 Flask 调试模式。后端监听 `0.0.0.0`，调试模式下其他机器也能访问调试器，只应在本机开发时开启。 |
-| `SECRET_KEY` | `mia-demo-secret` | Flask 密钥。未设置时使用不安全的默认值，启动时会打印警告；对外提供服务前请设置为随机字符串。 |
-
-```bash
-# bash
-MIA_DEBUG=true SECRET_KEY=your-random-secret python app.py
-```
-
-```powershell
-# PowerShell
-$env:MIA_DEBUG = "true"; $env:SECRET_KEY = "your-random-secret"; python app.py
-```
-
-### 3. 启动前端（端口 5173，Vite proxy 将 `/api` 转发到后端）
-
-```bash
-cd frontend && npm install && npm run dev
-```
-
-在浏览器打开 http://localhost:5173 。
-
-> 注意：新克隆的仓库中 `results/` 不存在（未纳入 Git），需先运行预计算脚本生成攻击分数，例如 `backend/attacks/llm_scaling/precompute_*.py`。
-
-部署时：npm run build → 产物复制到 backend/static/ → 只启动 Flask，一个端口搞定
-
-### 本机 HTTPS 演示地址
-
-无需部署即可用产品化域名进行演示：`https://mia-platform`。该地址仅在当前电脑有效。
-
-首次使用时，在 `frontend` 目录以**管理员身份**运行：
-
-```powershell
-npm.cmd run demo:setup
-```
-
-脚本会将 `mia-platform` 指向本机、创建一个仅供本机使用的证书，并将其加入当前 Windows 用户的受信任根证书库。随后启动后端，再运行：
-
-```powershell
-npm.cmd run demo
-```
-
-在浏览器打开 `https://mia-platform`。演示服务使用 HTTPS 默认端口 443，因此地址栏不再显示开发端口。若该端口被其他程序占用，可运行 `npm.cmd run demo:devport` 并访问 `https://mia-platform:5173`。证书文件保存于 `frontend/.cert`，不会提交到 Git；不要将它用于任何公网环境。
+---
 
 ## 许可证
 
-项目代码采用 [MIT License](LICENSE) 开源。所使用的第三方依赖、模型和数据集仍遵循各自的许可证与使用条款。
+项目代码采用 [MIT License](LICENSE) 开源。第三方依赖、模型和数据集遵循各自许可证。

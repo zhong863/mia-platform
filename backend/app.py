@@ -31,6 +31,7 @@ def create_app():
     import attacks.tab
     import attacks.reference_attack
     import attacks.resnet_lira_whitebox
+    import attacks.bci_mia
 
 
     # ---------- 前端静态文件服务 ----------

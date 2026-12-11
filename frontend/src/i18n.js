@@ -11,19 +11,11 @@ const messages = {
     llmMethods: '大语言模型',
     vlmMethods: '视觉模型',
     vlmAttacks: '视觉模型',
+    bciMethods: '脑电/BCI 模型',
     blackbox: '黑盒检测',
     whitebox: '白盒检测',
     attacksLoading: '加载中…',
     attacksLoadError: '攻击列表加载失败',
-
-    uploadSection: '上传与检测',
-    uploadModel: '上传模型',
-    uploadDataset: '上传数据集',
-    launchDetection: '开始检测',
-
-    comingSoon: '即将上线',
-    devInProgress: '开发中...',
-    noMethods: '暂无可用方法',
 
     selectDataset: '选择预计算数据集',
     paramConfig: '参数配置',
@@ -35,27 +27,7 @@ const messages = {
     detectionResult: '检测结果',
 
     guideTitle: '系统公告',
-    guideContent: `成员推断攻击评测平台是一个用于评估大语言模型和视觉模型数据安全的综合系统。\n\n主要功能：\n1. 隐私检测方法：浏览和运行已部署的成员推断检测方法\n2. 上传模型：模型开发商可上传模型，评估其数据隐私保护能力\n3. 上传数据集：数据拥有者可上传数据集，检测数据是否被用于模型训练\n4. 开始检测：选择模型和数据集，运行检测并查看可视化结果\n\n支持的检测类型包括集合级别、文档级别等多种方法。`,
-
-    uploadModelTitle: '上传模型',
-    uploadModelDesc: '模型开发商：上传您的模型，评估其数据隐私保护能力，了解模型在成员推断检测下的表现',
-    uploadDatasetTitle: '上传数据集',
-    uploadDatasetDesc: '数据拥有者：上传您的数据集，检测是否有模型在训练过程中使用了您的数据',
-    launchDetectionTitle: '开始隐私检测',
-    launchDetectionDesc: '选择已上传的模型和数据集，配置检测方法并运行',
-
-    modelType: '模型类型',
-    modelFile: '模型文件 / HuggingFace 模型名',
-    datasetFile: '数据集文件',
-    selectModel: '选择模型',
-    selectDatasetFile: '选择数据集',
-    selectMethod: '选择检测方法',
-    startDetection: '开始检测',
-    noModel: '暂无已上传模型',
-    noDataset: '暂无已上传数据集',
-
-    uploadSuccess: '上传成功',
-    detectionStarted: '检测已开始',
+    guideContent: `成员推断攻击评测平台用于评估大语言模型和视觉模型的隐私安全。\n\n主要功能：\n1. 隐私检测方法：浏览并运行已部署的成员推断检测方法\n2. 实验日志：查看历史评测记录\n\n支持的检测类型包括集合级别、文档级别、白盒、子集聚合等多种方法。`,
 
     resultInterpretation: '结果解读',
     confidenceLevel: '置信度',
@@ -75,19 +47,11 @@ const messages = {
     llmMethods: 'LLM Methods',
     vlmMethods: 'VLM Methods',
     vlmAttacks: 'VLM Vision Model',
+    bciMethods: 'BCI Models',
     blackbox: 'Black-box',
     whitebox: 'White-box',
     attacksLoading: 'Loading…',
     attacksLoadError: 'Failed to load attacks',
-
-    uploadSection: 'Upload & Detect',
-    uploadModel: 'Upload Model',
-    uploadDataset: 'Upload Dataset',
-    launchDetection: 'Start Detection',
-
-    comingSoon: 'Coming Soon',
-    devInProgress: 'In Development...',
-    noMethods: 'No methods available',
 
     selectDataset: 'Select precomputed dataset',
     paramConfig: 'Parameters',
@@ -99,27 +63,7 @@ const messages = {
     detectionResult: 'Results',
 
     guideTitle: 'System Guide',
-    guideContent: `MIA (Membership Inference) Evaluation Platform is a comprehensive system for evaluating data privacy of LLMs and VLMs.\n\nMain Features:\n1. Detection Methods: Browse and run deployed MIA detection methods\n2. Upload Model: Model developers can upload models to evaluate privacy protection\n3. Upload Dataset: Data owners can upload datasets to detect unauthorized usage\n4. Start Detection: Select models and datasets, run detection with visualization\n\nSupported detection types include Collection-level, Document-level, and more.`,
-
-    uploadModelTitle: 'Upload Model',
-    uploadModelDesc: 'For model developers: Upload your model to evaluate its data privacy protection capability',
-    uploadDatasetTitle: 'Upload Dataset',
-    uploadDatasetDesc: 'For data owners: Upload your dataset to detect if any model was trained on your data',
-    launchDetectionTitle: 'Start Privacy Detection',
-    launchDetectionDesc: 'Select uploaded model and dataset, configure detection method and run',
-
-    modelType: 'Model Type',
-    modelFile: 'Model File / HuggingFace Model Name',
-    datasetFile: 'Dataset File',
-    selectModel: 'Select Model',
-    selectDatasetFile: 'Select Dataset',
-    selectMethod: 'Select Detection Method',
-    startDetection: 'Start Detection',
-    noModel: 'No uploaded models',
-    noDataset: 'No uploaded datasets',
-
-    uploadSuccess: 'Upload successful',
-    detectionStarted: 'Detection started',
+    guideContent: `The MIA (Membership Inference) Evaluation Platform evaluates data privacy of LLMs and VLMs.\n\nMain Features:\n1. Detection Methods: Browse and run deployed MIA detection methods\n2. Experiment History: Review past evaluation runs\n\nSupported detection types include Collection-level, Document-level, White-box, Subset-Aggregated, and more.`,
 
     resultInterpretation: 'Result Interpretation',
     confidenceLevel: 'Confidence Level',
@@ -169,6 +113,10 @@ export const attackNames = {
   resnet_lira_whitebox: {
     zh: 'ResNet-18 LiRA 白盒攻击',
     en: 'ResNet-18 LiRA White-Box Attack',
+  },
+  bci_membership_inference: {
+    zh: '脑电/BCI 成员推断攻击',
+    en: 'BCI Membership Inference Attack',
   }
 }
 
@@ -205,6 +153,10 @@ export const attackDescriptions = {
   vlm_reference_inference_attack: {
     zh: '先计算目标数据与已知非成员参考数据的相似度方差等统计量，再通过 Z 检验判断目标数据是否更接近模型训练成员。',
     en: 'Computes statistics such as similarity variance for the target data and a known non-member reference set, then applies a Z-test to determine whether the target is more likely to be a training member.',
+  },
+  bci_membership_inference: {
+    zh: '面向脑电等分类模型的黑盒成员推断。基于模型置信度做阈值扫描，计算 AUC 与 F1，评估模型是否泄露训练样本。',
+    en: 'A black-box membership attack for EEG-like classifiers. It sweeps confidence thresholds to compute AUC and F1, assessing whether the model leaks training samples.',
   },
 }
 
