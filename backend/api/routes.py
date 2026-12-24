@@ -75,8 +75,6 @@ def run_attack(attack_id):
         # 是否调用实验日志缓存：默认为 True（命中则直接返回历史结果，否则重新运行）
         use_cache = bool(body.get("use_cache", True))
 
-        print(attack_id)
-        print(data_path)
 
         if not data_path:
             return jsonify({"error": "data_path is required"}), 400
@@ -104,8 +102,7 @@ def run_attack(attack_id):
                 metric=params["similarity_metric"],
                 granularity=params["granularity"],
                 n_rounds=params["n_rounds"],
-            );
-            print(result)
+            )
             
         else :
             scores = atk.load_scores(data_path)

@@ -26,6 +26,24 @@ def get_tpr_fpr(predictions, labels):
     return tpr, fpr
 
 
+LOW_FPR_TARGETS = (("tpr_at_fpr_10pct", 0.10), ("tpr_at_fpr_1pct", 0.01), ("tpr_at_fpr_0_1pct", 0.001))
+
+
+def tpr_at_low_fpr(fpr_arr, tpr_arr):
+    """
+    在固定的低假阳性率（10% / 1% / 0.1%）下读取 TPR（百分制）。
+    这是隐私审计文献中更严格的指标：攻击在“几乎不误报”时还能认出多少成员。
+    取 FPR 不超过目标值时的最大 TPR（不做插值，结果偏保守）。
+    """
+    fpr_arr = np.asarray(fpr_arr)
+    tpr_arr = np.asarray(tpr_arr)
+    out = {}
+    for key, target in LOW_FPR_TARGETS:
+        mask = fpr_arr <= target
+        out[key] = round(float(tpr_arr[mask].max() * 100), 2) if mask.any() else 0.0
+    return out
+
+
 def compute_best_metrics(scores, labels):
     """
     利用 Youden's J 选最佳阈值，返回 AUC, F1, TPR, FPR, ROC 曲线数据。
@@ -56,6 +74,7 @@ def compute_best_metrics(scores, labels):
         "tpr": round(float(tpr), 2),
         "fpr": round(float(fpr), 2),
         "best_threshold": best_threshold,
+        **tpr_at_low_fpr(fpr_arr, tpr_arr),
         "roc_fpr": fpr_arr.tolist(),
         "roc_tpr": tpr_arr.tolist(),
     }

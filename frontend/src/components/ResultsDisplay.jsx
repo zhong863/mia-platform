@@ -78,6 +78,24 @@ const METRIC_CARDS = [
     precision: 2, suffix: '%',
   },
   {
+    key: 'tpr_at_fpr_10pct', label: 'TPR @ 10% FPR', icon: <ArrowUpOutlined />,
+    color: '#f59e0b',
+    bg: 'linear-gradient(135deg,rgba(245,158,11,.12),rgba(245,158,11,.04))',
+    precision: 2, suffix: '%',
+  },
+  {
+    key: 'tpr_at_fpr_1pct', label: 'TPR @ 1% FPR', icon: <ArrowUpOutlined />,
+    color: '#ef4444',
+    bg: 'linear-gradient(135deg,rgba(239,68,68,.12),rgba(239,68,68,.04))',
+    precision: 2, suffix: '%',
+  },
+  {
+    key: 'tpr_at_fpr_0_1pct', label: 'TPR @ 0.1% FPR', icon: <ArrowUpOutlined />,
+    color: '#7C93AE',
+    bg: 'linear-gradient(135deg,rgba(139,92,246,.12),rgba(139,92,246,.04))',
+    precision: 2, suffix: '%',
+  },
+  {
     key: 'chunk_level_auc', label: 'Chunk AUC', icon: <PieChartOutlined />,
     color: '#06b6d4',
     bg: 'linear-gradient(135deg,rgba(6,182,212,.12),rgba(6,182,212,.04))',
@@ -999,6 +1017,15 @@ function getMetricExplanation(key, lang) {
     fpr: lang === 'zh'
       ? 'FPR = 非成员被错误判定为成员的比例，越低越好。'
       : 'FPR = proportion of non-members incorrectly classified as members. Lower is better.',
+    tpr_at_fpr_10pct: lang === 'zh'
+      ? '在假阳性率不超过 10% 时，攻击能识别出的成员比例。'
+      : 'Share of members the attack identifies while keeping false positives at or below 10%.',
+    tpr_at_fpr_1pct: lang === 'zh'
+      ? '在假阳性率不超过 1% 时的 TPR。隐私审计的常用指标：几乎不误报时仍能认出多少成员，数值越高泄露越严重。'
+      : 'TPR when false positives are kept at or below 1%. A standard privacy-audit metric: how many members are still caught with almost no false alarms. Higher means more leakage.',
+    tpr_at_fpr_0_1pct: lang === 'zh'
+      ? '在假阳性率不超过 0.1% 时的 TPR，最严格的检验；样本较少时可能为 0。'
+      : 'TPR at or below 0.1% false positives, the strictest test. May read 0 on small datasets.',
     chunk_level_auc: lang === 'zh'
       ? 'Chunk 级别 AUC：单个文本片段的区分能力，是聚合统计检验前的基础指标。'
       : 'Chunk-level AUC: discrimination at the text segment level, before aggregation.',

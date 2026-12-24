@@ -228,7 +228,7 @@ class BCIMembershipAttack(BaseAttack):
 
         metrics = {
             "auc": round(combined_auc, 4),
-            "f1": round(best_f1, 4),
+            "f1": round(best_f1 * 100, 2),  # percent, same scale as other attacks
             "num_members": int(np.sum(y == 1)),
             "num_non_members": int(np.sum(y == 0)),
             "per_signal_auc": {k: round(v, 4) for k, v in per_signal_auc.items()},
